@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>24/7 AI Inspection Receptionist | Live Demo</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #09090b;
+      color: #f4f4f5;
+    }
+    .mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .glass-card {
+      background: rgba(24, 24, 27, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(12px);
+    }
+    .chat-scroll::-webkit-scrollbar,
+    .table-scroll::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .chat-scroll::-webkit-scrollbar-thumb,
+    .table-scroll::-webkit-scrollbar-thumb {
+      background: #27272a;
+      border-radius: 9999px;
+    }
+    @keyframes popIn {
+      0% { opacity: 0; transform: translateY(8px) scale(0.98); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes flashGreen {
+      0% { background-color: rgba(16, 185, 129, 0.28); }
+      100% { background-color: rgba(16, 185, 129, 0.06); }
+    }
+    .animate-pop {
+      animation: popIn 0.25s ease-out forwards;
+    }
+    .new-row-flash {
+      animation: flashGreen 1.8s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between antialiased selection:bg-amber-500/30 selection:text-amber-200">
+
+  <!-- Sticky Header -->
+  <header class="border-b border-zinc-800/80 bg-zinc-950/90 sticky top-0 z-30">
+    <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-amber-500 flex items-center justify-center font-extrabold text-zinc-950 text-sm shadow-lg shadow-amber-500/20">
+          AI
+        </div>
+        <div>
+          <span id="navCompanyName" class="font-bold text-sm sm:text-base tracking-tight text-white block leading-none">
+            Apex Roofing
+          </span>
+          <span class="text-[11px] text-emerald-400 flex items-center gap-1 mt-1">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+            24/7 Inspection Desk Active
+          </span>
+        </div>
+      </div>
+      <span class="text-[11px] font-medium px-2.5 py-1 rounded-full bg-zinc-900 border border-zinc-800 text-zinc-400">
+        Live Interactive Demo
+      </span>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-4xl w-full mx-auto px-4 py-6 space-y-6">
+
+    <!-- Hero Pitch -->
+    <section class="space-y-2.5">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-400 text-xs font-medium">
+        Custom Demo for <span id="badgeCompanyName" class="font-semibold">Apex Roofing</span>
+      </div>
+      <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white leading-tight">
+        Turn missed calls & IG DMs into <span class="text-amber-400">booked roof inspections</span> while you're on a ladder.
+      </h1>
+      <p class="text-sm text-zinc-400 leading-relaxed">
+        Test how your AI receptionist replies to <span id="heroCity" class="text-zinc-200 font-medium">local</span> homeowners in under 10 seconds, texts you the alert, and logs every booked inspection automatically into your Google Sheet.
+      </p>
+    </section>
+
+    <!-- Channel Mode Switcher -->
+    <section class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-zinc-900/70 border border-zinc-800 p-2 rounded-2xl">
+      <div class="flex gap-1.5 w-full sm:w-auto">
+        <button
+          id="modeIgBtn"
+          onclick="setChannel('Instagram DM')"
+          class="flex-1 sm:flex-initial px-3.5 py-2 rounded-xl text-xs font-semibold bg-amber-500 text-zinc-950 transition"
+        >
+          📸 Instagram DM Mode
+        </button>
+        <button
+          id="modeSmsBtn"
+          onclick="setChannel('Missed-Call SMS')"
+          class="flex-1 sm:flex-initial px-3.5 py-2 rounded-xl text-xs font-semibold text-zinc-400 hover:text-white transition"
+        >
+          📞 Missed-Call Text-Back
+        </button>
+      </div>
+      <span id="channelHint" class="text-[11px] text-zinc-400 px-2">
+        Simulating: Homeowner messages your IG page
+      </span>
+    </section>
+
+    <!-- Live Owner SMS Alert (Pops up when booked) -->
+    <div id="ownerAlert" class="hidden glass-card rounded-2xl p-4 border-emerald-500/40 bg-emerald-950/20 animate-pop">
+      <div class="flex items-start gap-3">
+        <div class="w-9 h-9 rounded-full bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center shrink-0 text-emerald-400 font-bold text-xs">
+          SMS
+        </div>
+        <div class="space-y-1 flex-1">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">Owner Phone Alert (Real-Time)</span>
+            <span class="text-[11px] text-zinc-500">Just now</span>
+          </div>
+          <p id="ownerAlertText" class="text-xs sm:text-sm text-zinc-200 leading-snug font-medium"></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Interactive Chat Simulator -->
+    <section class="glass-card rounded-2xl overflow-hidden shadow-2xl">
+      <div class="px-4 py-3 bg-zinc-900/90 border-b border-zinc-800 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <div class="w-2.5 h-2.5 rounded-full bg-emerald-500"></div>
+          <span class="text-xs font-semibold text-zinc-200">
+            <span id="chatHeaderCompany">Apex Roofing</span> — <span id="chatHeaderChannel" class="text-amber-400">IG DM Assistant</span>
+          </span>
+        </div>
+        <button onclick="resetChat()" class="text-xs text-zinc-400 hover:text-white transition">
+          Reset Chat
+        </button>
+      </div>
+
+      <!-- Messages Area -->
+      <div id="chatBox" class="p-4 h-72 overflow-y-auto space-y-3 chat-scroll bg-zinc-950/60"></div>
+
+      <!-- Quick Prompt Pills -->
+      <div id="quickPrompts" class="px-4 py-2.5 bg-zinc-900/50 border-t border-zinc-800/80 flex gap-2 overflow-x-auto"></div>
+
+      <!-- Input Bar -->
+      <form onsubmit="handleUserSubmit(event)" class="p-3 bg-zinc-900 border-t border-zinc-800 flex gap-2">
+        <input
+          id="userInput"
+          type="text"
+          placeholder="Type a homeowner reply (or tap a button above)..."
+          class="flex-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500"
+          autocomplete="off"
+        />
+        <button
+          type="submit"
+          class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-sm transition shrink-0"
+        >
+          Send
+        </button>
+      </form>
+    </section>
+
+    <!-- Live Google Sheets Style Lead Log -->
+    <section class="glass-card rounded-2xl overflow-hidden border border-zinc-800 shadow-xl">
+      <!-- Google Sheets Top Chrome -->
+      <div class="px-4 py-3 bg-[#14231b] border-b border-emerald-900/50 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <!-- Sheets Icon -->
+          <div class="w-7 h-7 rounded bg-emerald-600 flex items-center justify-center text-white font-bold text-xs shadow">
+            ⊞
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span id="sheetTitle" class="text-xs sm:text-sm font-bold text-white">
+                Apex Roofing — Live Inspection Tracker
+              </span>
+              <span class="text-[10px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-medium">
+                Auto-Sync ON
+              </span>
+            </div>
+            <p class="text-[11px] text-emerald-200/60">Every booked chat above automatically adds a row here in real time</p>
+          </div>
+        </div>
+        <button
+          onclick="downloadCSV()"
+          class="text-xs px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-zinc-700 transition font-medium"
+        >
+          ↓ Export .CSV
+        </button>
+      </div>
+
+      <!-- Spreadsheet Grid -->
+      <div class="overflow-x-auto table-scroll bg-zinc-950">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="bg-zinc-900 text-zinc-400 border-b border-zinc-800 mono text-[11px]">
+              <th class="py-2 px-3 border-r border-zinc-800 w-8 text-center">#</th>
+              <th class="py-2 px-3 border-r border-zinc-800">Timestamp</th>
+              <th class="py-2 px-3 border-r border-zinc-800">Source</th>
+              <th class="py-2 px-3 border-r border-zinc-800">Damage / Request</th>
+              <th class="py-2 px-3 border-r border-zinc-800">Property Address</th>
+              <th class="py-2 px-3 border-r border-zinc-800">Inspection Slot & Phone</th>
+              <th class="py-2 px-3 border-r border-zinc-800">Est. Value</th>
+              <th class="py-2 px-3">Status</th>
+            </tr>
+          </thead>
+          <tbody id="sheetBody" class="divide-y divide-zinc-800/80 text-zinc-200">
+            <!-- Rows injected via JS -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Lost Revenue Mini-Calculator -->
+    <section class="glass-card rounded-2xl p-5 space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm sm:text-base font-bold text-white">How much are missed calls & slow DMs costing <span id="calcCompanyName">Apex Roofing</span>?</h2>
+          <p class="text-xs text-zinc-400">78% of homeowners hire the first roofer who responds.</p>
+        </div>
+        <div class="bg-amber-500/10 border border-amber-500/30 rounded-xl px-3.5 py-2 text-right shrink-0">
+          <span class="text-[11px] text-amber-300 block">Est. Monthly Revenue Lost</span>
+          <span id="lostRevenueOutput" class="text-lg sm:text-xl font-extrabold text-amber-400">$23,750/mo</span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+        <div class="space-y-1.5">
+          <div class="flex justify-between text-xs">
+            <span class="text-zinc-400">Missed calls / slow DMs per week:</span>
+            <span id="missedCallsVal" class="font-bold text-white">5 leads/wk</span>
+          </div>
+          <input id="missedCallsSlider" type="range" min="1" max="20" value="5" oninput="updateCalculator()" class="w-full accent-amber-500 cursor-pointer" />
+        </div>
+        <div class="space-y-1.5">
+          <div class="flex justify-between text-xs">
+            <span class="text-zinc-400">Average roof job value:</span>
+            <span id="avgTicketVal" class="font-bold text-white">$9,500</span>
+          </div>
+          <input id="avgTicketSlider" type="range" min="3000" max="25000" step="500" value="9500" oninput="updateCalculator()" class="w-full accent-amber-500 cursor-pointer" />
+        </div>
+      </div>
+      <p class="text-[11px] text-zinc-500">
+        *Conservative estimate assuming just 1 in 8 missed inquiries converts into a closed roof replacement/repair.
+      </p>
+    </section>
+
+    <!-- Zero-Risk Trial CTA -->
+    <section class="glass-card rounded-2xl p-5 border-amber-500/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div class="space-y-1">
+        <h2 class="font-bold text-base text-white">Test this free on <span id="ctaCompanyName">Apex Roofing</span> for 7 days</h2>
+        <p class="text-xs text-zinc-400">If it doesn't book you qualified roof inspections on your sheet this week, you pay $0. Reply to my IG message and I'll connect it for you.</p>
+      </div>
+      <a
+        id="igReplyBtn"
+        href="https://instagram.com"
+        target="_blank"
+        class="w-full sm:w-auto text-center px-5 py-2.5 rounded-xl bg-white hover:bg-zinc-200 text-zinc-950 font-bold text-sm transition shrink-0"
+      >
+        Reply on Instagram →
+      </a>
+    </section>
+
+  </main>
+
+  <footer class="max-w-4xl w-full mx-auto px-4 py-6 text-center text-[11px] text-zinc-600">
+    Custom AI Inspection Receptionist & Sheet Sync Demo built for <span id="footerCompanyName">Apex Roofing</span>
+  </footer>
+
+  <script>
+    // 1. Personalize from URL Params (?company=Name&city=City&ig=yourhandle)
+    const params = new URLSearchParams(window.location.search);
+    const companyName = params.get('company') || 'Apex Roofing';
+    const cityName = params.get('city') || 'local';
+    const yourIg = params.get('ig') || '';
+
+    document.title = `${companyName} — 24/7 AI Inspection & Sheet Demo`;
+    document.getElementById('navCompanyName').textContent = companyName;
+    document.getElementById('badgeCompanyName').textContent = companyName;
+    document.getElementById('chatHeaderCompany').textContent = companyName;
+    document.getElementById('sheetTitle').textContent = `${companyName} — Live Inspection Tracker`;
+    document.getElementById('calcCompanyName').textContent = companyName;
+    document.getElementById('ctaCompanyName').textContent = companyName;
+    document.getElementById('footerCompanyName').textContent = companyName;
+    document.getElementById('heroCity').textContent = cityName === 'local' ? 'local' : cityName;
+
+    if (yourIg) {
+      document.getElementById('igReplyBtn').href = `https://instagram.com/${yourIg.replace('@', '')}`;
+    }
+
+    // 2. Google Sheets Lead Log Data
+    let leads = [
+      {
+        timestamp: 'Today, 9:14 AM',
+        source: 'Instagram DM',
+        issue: 'Hail damage & missing shingles',
+        address: '814 Cedar Creek Rd',
+        slot: 'Today 3:00 PM • (555) 391-4820',
+        value: '$11,500',
+        status: 'BOOKED',
+        isNew: false
+      },
+      {
+        timestamp: 'Yesterday, 6:42 PM',
+        source: 'Missed-Call SMS',
+        issue: 'Active leak near chimney',
+        address: '229 Birchwood Ln',
+        slot: 'Today 10:30 AM • (555) 704-1193',
+        value: '$4,200',
+        status: 'BOOKED',
+        isNew: false
+      }
+    ];
+
+    function renderSheet() {
+      const tbody = document.getElementById('sheetBody');
+      tbody.innerHTML = '';
+      leads.forEach((row, idx) => {
+        const tr = document.createElement('tr');
+        tr.className = row.isNew ? 'new-row-flash' : 'hover:bg-zinc-900/50 transition';
+        tr.innerHTML = `
+          <td class="py-2.5 px-3 border-r border-zinc-800 text-center text-zinc-500 mono">${idx + 1}</td>
+          <td class="py-2.5 px-3 border-r border-zinc-800 whitespace-nowrap text-zinc-400">${row.timestamp}</td>
+          <td class="py-2.5 px-3 border-r border-zinc-800 whitespace-nowrap">
+            <span class="px-2 py-0.5 rounded text-[11px] font-medium ${row.source === 'Instagram DM' ? 'bg-purple-500/15 text-purple-300 border border-purple-500/30' : 'bg-sky-500/15 text-sky-300 border border-sky-500/30'}">
+              ${row.source}
+            </span>
+          </td>
+          <td class="py-2.5 px-3 border-r border-zinc-800 font-medium text-white">${row.issue}</td>
+          <td class="py-2.5 px-3 border-r border-zinc-800 text-zinc-300">${row.address}</td>
+          <td class="py-2.5 px-3 border-r border-zinc-800 whitespace-nowrap text-zinc-300">${row.slot}</td>
+          <td class="py-2.5 px-3 border-r border-zinc-800 font-semibold text-amber-400 mono">${row.value}</td>
+          <td class="py-2.5 px-3 whitespace-nowrap">
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/40">
+              ● ${row.status}
+            </span>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function downloadCSV() {
+      const headers = ['Row', 'Timestamp', 'Source', 'Damage / Request', 'Property Address', 'Inspection Slot & Phone', 'Est. Value', 'Status'];
+      const rows = leads.map((l, i) => [
+        i + 1,
+        `"${l.timestamp}"`,
+        `"${l.source}"`,
+        `"${l.issue.replace(/"/g, '""')}"`,
+        `"${l.address.replace(/"/g, '""')}"`,
+        `"${l.slot.replace(/"/g, '""')}"`,
+        `"${l.value}"`,
+        l.status
+      ].join(','));
+      const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows].join('\n');
+      const link = document.createElement('a');
+      link.setAttribute('href', encodeURI(csvContent));
+      link.setAttribute('download', `${companyName.replace(/\s+/g, '_')}_Inspection_Log.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+    // 3. Channel Switcher & Chat Simulator
+    let activeChannel = 'Instagram DM';
+    let step = 0;
+    let leadData = { issue: '', address: '', slot: '' };
+
+    function setChannel(channel) {
+      activeChannel = channel;
+      const igBtn = document.getElementById('modeIgBtn');
+      const smsBtn = document.getElementById('modeSmsBtn');
+      const hint = document.getElementById('channelHint');
+      const headerChannel = document.getElementById('chatHeaderChannel');
+
+      if (channel === 'Instagram DM') {
+        igBtn.className = 'flex-1 sm:flex-initial px-3.5 py-2 rounded-xl text-xs font-semibold bg-amber-500 text-zinc-950 transition';
+        smsBtn.className = 'flex-1 sm:flex-initial px-3.5 py-2 rounded-xl text-xs font-semibold text-zinc-400 hover:text-white transition';
+        hint.textContent = 'Simulating: Homeowner messages your IG page';
+        headerChannel.textContent = 'IG DM Assistant';
+      } else {
+        smsBtn.className = 'flex-1 sm:flex-initial px-3.5 py-2 rounded-xl text-xs font-semibold bg-amber-500 text-zinc-950 transition';
+        igBtn.className = 'flex-1 sm:flex-initial px-3.5 py-2 rounded-xl text-xs font-semibold text-zinc-400 hover:text-white transition';
+        hint.textContent = 'Simulating: Auto-text sent 5 secs after a missed call';
+        headerChannel.textContent = 'Missed-Call Auto-SMS';
+      }
+      initChat();
+    }
+
+    function appendMessage(sender, text) {
+      const chatBox = document.getElementById('chatBox');
+      const wrapper = document.createElement('div');
+      wrapper.className = `flex ${sender === 'user' ? 'justify-end' : 'justify-start'} animate-pop`;
+
+      const bubble = document.createElement('div');
+      bubble.className = sender === 'user'
+        ? 'max-w-[82%] rounded-2xl rounded-br-sm px-3.5 py-2.5 text-xs sm:text-sm bg-amber-500 text-zinc-950 font-medium leading-relaxed'
+        : 'max-w-[85%] rounded-2xl rounded-bl-sm px-3.5 py-2.5 text-xs sm:text-sm bg-zinc-800/90 text-zinc-100 border border-zinc-700/70 leading-relaxed';
+
+      bubble.textContent = text;
+      wrapper.appendChild(bubble);
+      chatBox.appendChild(wrapper);
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    function updateQuickPrompts(options) {
+      const quickPrompts = document.getElementById('quickPrompts');
+      quickPrompts.innerHTML = '';
+      if (!options || options.length === 0) {
+        quickPrompts.classList.add('hidden');
+        return;
+      }
+      quickPrompts.classList.remove('hidden');
+      options.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'shrink-0 text-xs px-3 py-1.5 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 transition';
+        btn.textContent = opt;
+        btn.onclick = () => sendQuickReply(opt);
+        quickPrompts.appendChild(btn);
+      });
+    }
+
+    function initChat() {
+      document.getElementById('chatBox').innerHTML = '';
+      step = 0;
+      document.getElementById('ownerAlert').classList.add('hidden');
+
+      const openingMsg = activeChannel === 'Instagram DM'
+        ? `Hey! Thanks for messaging ${companyName} on Instagram. Our crew is currently up on a roof, so I'm helping get inspections booked right away. Are you dealing with storm/hail damage, an active leak, or looking for a replacement quote?`
+        : `Hey, sorry we missed your call at ${companyName}—our crew is up on a roof right now! How can we help you today (storm/hail damage, roof leak, or a free estimate)?`;
+
+      appendMessage('ai', openingMsg);
+      updateQuickPrompts([
+        '⛈️ Hail damage check',
+        '💧 Active ceiling leak',
+        '💰 Full roof quote'
+      ]);
+    }
+
+    function processBotReply(userText) {
+      setTimeout(() => {
+        if (step === 0) {
+          leadData.issue = userText.replace(/^[^\w]+/, '').trim();
+          step = 1;
+          appendMessage(
+            'ai',
+            `Got it—we handle that every day${cityName !== 'local' ? ' around ' + cityName : ''}. Our estimator does free 20-minute roof & attic inspections with photo documentation. What's the street address for the property?`
+          );
+          updateQuickPrompts([
+            '742 Evergreen Terrace',
+            '1408 Maple Ridge Dr',
+            '305 Oakwood Ave'
+          ]);
+        } else if (step === 1) {
+          leadData.address = userText;
+          step = 2;
+          appendMessage(
+            'ai',
+            `Thanks! We have an inspector in your area tomorrow. Would 10:00 AM or 2:30 PM work better, and what's the best phone number for reminder texts?`
+          );
+          updateQuickPrompts([
+            'Tomorrow 10:00 AM • (555) 234-8910',
+            'Tomorrow 2:30 PM • (555) 876-5432'
+          ]);
+        } else if (step === 2) {
+          leadData.slot = userText;
+          step = 3;
+          appendMessage(
+            'ai',
+            `You're locked in! ✅ Our estimator at ${companyName} just received your details and logged your inspection on our schedule.`
+          );
+          updateQuickPrompts([]);
+
+          // 1. Trigger SMS Alert Preview
+          const alertBox = document.getElementById('ownerAlert');
+          const alertText = document.getElementById('ownerAlertText');
+          alertText.textContent = `🔥 NEW INSPECTION (${companyName}): ${leadData.issue} | ${leadData.address} | ${leadData.slot} (Synced to Google Sheet)`;
+          alertBox.classList.remove('hidden');
+
+          // 2. Insert Row into Google Sheets Tracker
+          const estVal = leadData.issue.toLowerCase().includes('leak') ? '$4,800' : '$12,000';
+          leads = leads.map(l => ({ ...l, isNew: false }));
+          leads.unshift({
+            timestamp: 'Just now',
+            source: activeChannel,
+            issue: leadData.issue,
+            address: leadData.address,
+            slot: leadData.slot,
+            value: estVal,
+            status: 'BOOKED',
+            isNew: true
+          });
+          renderSheet();
+        } else {
+          appendMessage(
+            'ai',
+            `Your inspection is already logged in the sheet below! Hit "Reset Chat" above to test another scenario.`
+          );
+        }
+      }, 420);
+    }
+
+    function sendQuickReply(text) {
+      appendMessage('user', text);
+      processBotReply(text);
+    }
+
+    function handleUserSubmit(e) {
+      e.preventDefault();
+      const input = document.getElementById('userInput');
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = '';
+      appendMessage('user', text);
+      processBotReply(text);
+    }
+
+    function resetChat() {
+      initChat();
+    }
+
+    // 4. Lost Revenue Calculator
+    function updateCalculator() {
+      const missed = parseInt(document.getElementById('missedCallsSlider').value, 10);
+      const ticket = parseInt(document.getElementById('avgTicketSlider').value, 10);
+      document.getElementById('missedCallsVal').textContent = `${missed} leads/wk`;
+      document.getElementById('avgTicketVal').textContent = `$${ticket.toLocaleString()}`;
+
+      // 4.33 weeks/month * 12.5% conservative close rate
+      const monthlyLost = Math.round((missed * 4.33 * 0.125) * ticket / 50) * 50;
+      document.getElementById('lostRevenueOutput').textContent = `$${monthlyLost.toLocaleString()}/mo`;
+    }
+
+    // Initialize everything
+    renderSheet();
+    initChat();
+    updateCalculator();
+  </script>
+</body>
+</html>
